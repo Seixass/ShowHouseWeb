@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, MessageCircle } from "lucide-react";
+import { ArrowDown, MessageCircle, Pause, Play, RotateCcw } from "lucide-react";
 import { openFilter } from "@/lib/audio";
 import { zapLink } from "@/lib/data";
 
@@ -21,18 +21,37 @@ export default function Hero() {
   const [mountVideo, setMountVideo] = useState(false);
   useEffect(() => setMountVideo(true), []);
 
-  // Sempre ligado e em loop contínuo. Só pausa fora da tela / aba oculta e retoma sozinho ao voltar.
+  // Toca 5 vezes seguidas e para no último quadro (poupa GPU/bateria). O botão permite pausar/retomar/repetir.
+  const MAX_PLAYS = 5;
+  const [status, setStatus] = useState<"playing" | "paused" | "done">("playing");
+  const control = useRef<() => void>(() => {});
+
   useEffect(() => {
     const v = vid.current, r = root.current;
     if (!mountVideo || !v || !r) return;
-    let visible = true;
+    let plays = 0, visible = true, userPaused = false, done = false;
 
-    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = true;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = false;
 
     const sync = () => {
+      if (done || userPaused) return;
       if (visible && !document.hidden) v.play().catch(() => {});
       else v.pause();
     };
+    const onEnded = () => {
+      plays++;
+      if (plays >= MAX_PLAYS) { done = true; v.pause(); setStatus("done"); return; }
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    };
+    // Botão: pausa/retoma; ao terminar, reinicia as 5 reproduções
+    control.current = () => {
+      if (done) { done = false; userPaused = false; plays = 0; v.currentTime = 0; v.play().catch(() => {}); setStatus("playing"); return; }
+      if (userPaused) { userPaused = false; v.play().catch(() => {}); setStatus("playing"); }
+      else { userPaused = true; v.pause(); setStatus("paused"); }
+    };
+
+    v.addEventListener("ended", onEnded);
     v.addEventListener("canplay", sync);
     v.addEventListener("loadeddata", sync);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.05 });
@@ -45,6 +64,7 @@ export default function Hero() {
     evs.forEach((e) => window.addEventListener(e, sync, { once: true, passive: true }));
     return () => {
       io.disconnect();
+      v.removeEventListener("ended", onEnded);
       v.removeEventListener("canplay", sync);
       v.removeEventListener("loadeddata", sync);
       document.removeEventListener("visibilitychange", sync);
@@ -78,7 +98,7 @@ export default function Hero() {
         {mountVideo && (
           <video ref={vid}
             className="absolute inset-0 h-full w-full origin-top scale-110 object-cover"
-            autoPlay muted loop playsInline preload="auto" src={VIDEO}
+            autoPlay muted playsInline preload="auto" src={VIDEO}
             poster="/media/hero-poster.webp" aria-hidden="true"
             onError={(e) => ((e.currentTarget as HTMLVideoElement).style.display = "none")}
           />
@@ -86,6 +106,15 @@ export default function Hero() {
         {/* Overlay vertical para contraste (WCAG) */}
         <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/40 to-obsidian" />
       </div>
+
+      {mountVideo && (
+        <button onClick={() => control.current()} data-cursor="buy"
+          aria-label={status === "playing" ? "Pausar vídeo de fundo" : status === "done" ? "Repetir vídeo de fundo" : "Reproduzir vídeo de fundo"}
+          className="absolute bottom-5 right-4 z-10 inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-obsidian/60 px-4 text-[11px] font-bold uppercase tracking-widest text-white/80 transition-colors hover:border-volt hover:text-volt sm:right-8">
+          {status === "playing" ? <Pause size={14} /> : status === "done" ? <RotateCcw size={14} /> : <Play size={14} />}
+          <span className="hidden sm:inline">{status === "playing" ? "Pausar" : status === "done" ? "Repetir" : "Play"}</span>
+        </button>
+      )}
 
       <div data-parallax className="relative mx-auto w-full max-w-7xl px-4 sm:px-6">
         <p data-fade className="mb-4 inline-flex items-center gap-2 rounded-full border border-volt/40 bg-volt/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[.25em] text-volt">
