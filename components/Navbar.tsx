@@ -19,10 +19,10 @@ export default function Navbar() {
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <a href="#top" aria-label="Hype House — início"><Logo /></a>
 
-        <ul className="hidden items-center gap-8 md:flex">
+        <ul className="hidden items-center gap-5 md:flex lg:gap-8">
           {NAV_LINKS.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className="text-sm font-semibold uppercase tracking-widest text-white/70 transition hover:text-volt">{l.label}</a>
+              <a href={l.href} className="text-xs font-semibold uppercase tracking-widest text-white/70 transition hover:text-volt lg:text-sm">{l.label}</a>
             </li>
           ))}
         </ul>

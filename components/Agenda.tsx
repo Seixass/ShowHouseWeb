@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from
 import { ArrowUpRight } from "lucide-react";
 import KineticTitle from "./KineticTitle";
 import Flyer from "./Flyer";
-import { useListaAmiga } from "./ListaAmiga";
 import { useAtmosphere } from "./Atmosphere";
 import { openFilter } from "@/lib/audio";
 import { EVENTS, badgesOf, SYMPLA_URL, eventName, zapLink, type HypeEvent } from "@/lib/data";
@@ -17,7 +16,6 @@ const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover
 
 export default function Agenda() {
   const [active, setActive] = useState<string | null>(null);
-  const lista = useListaAmiga();
   const setAtmos = useAtmosphere();
   const ev = EVENTS.find((e) => e.id === active) ?? null;
 
@@ -77,7 +75,6 @@ export default function Agenda() {
                   <a href={SYMPLA_URL} data-cursor="buy" target="_blank" rel="noopener noreferrer" className={link}>Sympla <ArrowUpRight size={12} /></a>
                   <a href={zapLink(`Olá, Hype! Quero ingresso sem taxa para ${eventName(e)} (${e.day}/12).`)} data-cursor="buy" target="_blank" rel="noopener noreferrer"
                     className={`${link} !text-volt !border-volt/60`}>{e.lot.status === "esgotado" ? "Lista de espera" : "ZapHype sem taxa"} <ArrowUpRight size={12} /></a>
-                  <button onClick={() => lista(e.id)} className={link}>Lista Amiga</button>
                 </div>
 
                 <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-start-2">

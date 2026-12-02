@@ -106,7 +106,7 @@ export default function Hero() {
 
         <div data-fade className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a href="#agenda" data-cursor="buy" onClick={openFilter} className="btn-volt text-base"><ArrowDown size={18} /> Garantir Ingresso</a>
-          <a href={zapLink("Olá, Hype! Quero a Lista Amiga / Reservas.")} target="_blank" rel="noopener noreferrer" data-cursor="buy" className="btn-ghost text-base">
+          <a href="#lista-amiga" data-cursor="buy" className="btn-ghost text-base">
             <MessageCircle size={18} /> Lista Amiga / Reservas
           </a>
         </div>

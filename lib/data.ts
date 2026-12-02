@@ -62,6 +62,7 @@ export const MARQUEE_TEXT = "HYPE • JARAGUÁ • MACEIÓ • SEX + SÁB • 22
 
 export const NAV_LINKS = [
   { href: "#agenda", label: "Agenda" },
+  { href: "#lista-amiga", label: "Lista Amiga" },
   { href: "#a-casa", label: "A Casa" },
   { href: "#experiencia", label: "Experiência" },
   { href: "#como-chegar", label: "Como Chegar" },

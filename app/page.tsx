@@ -11,17 +11,17 @@ import ProducerBanner from "@/components/ProducerBanner";
 import AudioToggle from "@/components/AudioToggle";
 import Footer from "@/components/Footer";
 import StickyCTA from "@/components/StickyCTA";
-import { ListaAmigaProvider } from "@/components/ListaAmiga";
+import ListaAmigaSection from "@/components/ListaAmigaSection";
 
 export default function Home() {
   return (
     <AtmosphereProvider>
-    <ListaAmigaProvider>
       <Navbar />
       <main>
         <Hero />
         <RaveTapes />
         <Agenda />
+        <ListaAmigaSection />
         <Experience />
         <Gallery />
         <LiveTicker />
@@ -31,7 +31,6 @@ export default function Home() {
       <Footer />
       <StickyCTA />
       <AudioToggle />
-    </ListaAmigaProvider>
     </AtmosphereProvider>
   );
 }
