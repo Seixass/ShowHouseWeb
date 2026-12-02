@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, MessageCircle } from "lucide-react";
@@ -16,42 +16,55 @@ export default function Hero() {
   const root = useRef<HTMLElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
 
-  // Pausa o vídeo quando o hero sai da tela ou a aba fica oculta (poupa GPU/bateria)
+  // O <video> só é criado no cliente: assim `muted` já nasce como propriedade do DOM e o autoplay é liberado
+  // (renderizado no servidor, o React perde o `muted` na hidratação e o navegador bloqueia o autoplay).
+  const [mountVideo, setMountVideo] = useState(false);
+  useEffect(() => {
+    // Só abre mão do vídeo com "economia de dados" ou 2G/3G; em celulares fracos ele continua tocando.
+    if (document.documentElement.dataset.save !== "1") setMountVideo(true);
+  }, []);
+
+  // Toca imediatamente, repete UMA vez (2 reproduções no total) e então fica pausado no último quadro.
   useEffect(() => {
     const v = vid.current, r = root.current;
-    if (!v || !r) return;
-    // Só abre mão do vídeo com "economia de dados" ou 2G/3G; em celulares fracos ele continua tocando.
-    if (document.documentElement.dataset.save === "1") {
-      v.pause(); v.querySelector("source")?.remove(); v.load();
-      return;
-    }
-    // React não aplica `muted` de forma confiável na hidratação: sem isso, Chrome/Safari bloqueiam o autoplay.
-    v.muted = true;
-    v.defaultMuted = true;
-    v.setAttribute("muted", "");
-    v.playsInline = true;
+    if (!mountVideo || !v || !r) return;
+    const MAX_PLAYS = 2;
+    let plays = 0, done = false, visible = true;
 
-    let visible = true;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = false;
+
     const sync = () => {
+      if (done) return;
       if (visible && !document.hidden) v.play().catch(() => {});
       else v.pause();
     };
+    const onEnded = () => {
+      plays++;
+      if (plays >= MAX_PLAYS) { done = true; v.pause(); return; }
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    };
+
+    v.addEventListener("ended", onEnded);
+    v.addEventListener("canplay", sync);
+    v.addEventListener("loadeddata", sync);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.05 });
     io.observe(r);
     document.addEventListener("visibilitychange", sync);
-    v.addEventListener("canplay", sync);
     sync();
-    // iOS em modo de baixa energia só libera autoplay após um gesto: tenta de novo no primeiro toque/rolagem
-    const kick = () => { sync(); };
+
+    // Fallback: se o navegador exigir gesto (ex.: iOS em baixa energia), tenta de novo no primeiro toque/rolagem
     const evs = ["touchstart", "pointerdown", "scroll", "keydown"] as const;
-    evs.forEach((e) => window.addEventListener(e, kick, { once: true, passive: true }));
+    evs.forEach((e) => window.addEventListener(e, sync, { once: true, passive: true }));
     return () => {
       io.disconnect();
-      document.removeEventListener("visibilitychange", sync);
+      v.removeEventListener("ended", onEnded);
       v.removeEventListener("canplay", sync);
-      evs.forEach((e) => window.removeEventListener(e, kick));
+      v.removeEventListener("loadeddata", sync);
+      document.removeEventListener("visibilitychange", sync);
+      evs.forEach((e) => window.removeEventListener(e, sync));
     };
-  }, []);
+  }, [mountVideo]);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -73,14 +86,17 @@ export default function Hero() {
       {/* Fundo: vídeo ampliado e ancorado no topo para cortar marcas d'água no rodapé */}
       <div className="absolute inset-0 overflow-hidden bg-obsidian">
         <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_30%,rgba(255,31,125,.35),transparent),radial-gradient(40%_40%_at_20%_80%,rgba(204,255,0,.12),transparent)]" />
-        <video ref={vid}
-          className="absolute inset-0 h-full w-full origin-top scale-110 object-cover"
-          autoPlay muted loop playsInline preload="auto"
-          poster="/media/hero-poster.webp" aria-hidden="true"
-          onError={(e) => ((e.currentTarget as HTMLVideoElement).style.display = "none")}
-        >
-          <source src={VIDEO} type="video/mp4" />
-        </video>
+        {/* Poster estático: aparece na hora, antes do vídeo montar e enquanto ele carrega */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/media/hero-poster.webp" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full origin-top scale-110 object-cover" />
+        {mountVideo && (
+          <video ref={vid}
+            className="absolute inset-0 h-full w-full origin-top scale-110 object-cover"
+            autoPlay muted playsInline preload="auto" src={VIDEO}
+            poster="/media/hero-poster.webp" aria-hidden="true"
+            onError={(e) => ((e.currentTarget as HTMLVideoElement).style.display = "none")}
+          />
+        )}
         {/* Overlay vertical para contraste (WCAG) */}
         <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/40 to-obsidian" />
       </div>
