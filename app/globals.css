@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+html { background: #08080A; }
+body {
+  background: #08080A;
+  color: #fff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection { background: #CCFF00; color: #08080A; }
+
+@layer components {
+  .glass { @apply border border-white/10 bg-surface/70 backdrop-blur-md; }
+  .btn-volt {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-volt px-6 py-3
+      font-bold uppercase tracking-wide text-obsidian transition hover:brightness-110 active:scale-95;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3
+      font-bold uppercase tracking-wide text-white transition hover:border-volt hover:text-volt active:scale-95;
+  }
+  .display { @apply font-display uppercase leading-[0.88] tracking-tight; }
+}
+
+.noise::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.brick {
+  background-image:
+    linear-gradient(rgba(0,0,0,.35) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(0,0,0,.35) 2px, transparent 2px);
+  background-size: 56px 28px, 56px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+@keyframes tape { to { transform: translateX(-50%); } }
+.animate-tape { animation: tape 90s linear infinite; }
+
+/* Cursor nativo oculto apenas quando o CustomCursor está ativo (desktop com mouse) */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+
+/* ===== Atmosfera (GPU-friendly) ===== */
+@property --c1 { syntax: "<color>"; inherits: true; initial-value: #FF1F7D; }
+@property --c2 { syntax: "<color>"; inherits: true; initial-value: #CCFF00; }
+.atmos { transition: --c1 .8s ease, --c2 .8s ease; }
+.beam, .fog { position: absolute; display: block; will-change: transform; contain: strict; }
+.beam {
+  top: -25%; width: 26vw; min-width: 140px; height: 150%; opacity: .2; transform-origin: 50% 0;
+  background: linear-gradient(to bottom, var(--c1), transparent 72%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 50%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 50%, transparent);
+  animation: beam-sway 16s ease-in-out infinite alternate;
+}
+.beam-alt { background: linear-gradient(to bottom, var(--c2), transparent 72%); opacity: .14; animation-name: beam-sway-r; }
+.fog {
+  width: 80vw; height: 60vh; opacity: .16; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c1), transparent);
+  animation: fog-drift 40s ease-in-out infinite;
+}
+.fog-alt { background: radial-gradient(closest-side, var(--c2), transparent); opacity: .1; }
+@keyframes beam-sway   { from { transform: rotate(-26deg); } to { transform: rotate(-12deg); } }
+@keyframes beam-sway-r { from { transform: rotate(20deg); }  to { transform: rotate(32deg); } }
+@keyframes fog-drift   { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(22vw,-8vh,0); } }
+
+/* ===== Modo de baixo desempenho (definido por PerfMonitor) ===== */
+html[data-perf="low"] .beam, html[data-perf="low"] .fog { animation-play-state: paused; }
+html[data-perf="low"] .fog { display: none; }
+html[data-perf="low"] .glass, html[data-perf="low"] .btn-ghost,
+html[data-perf="low"] [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-perf="low"] .spot { display: none; }
+
+/* ===== Amarelo em destaque ===== */
+.text-glow { text-shadow: 0 0 36px rgba(204,255,0,.55); }
+.btn-volt { box-shadow: 0 0 0 1px rgba(204,255,0,.5), 0 8px 34px -6px rgba(204,255,0,.55); }
+.btn-volt:hover { box-shadow: 0 0 0 1px #CCFF00, 0 10px 46px -4px rgba(204,255,0,.8); }
+
+/* ===== Modo leve: celulares antigos / economia de dados ===== */
+html[data-perf="low"] .beam, html[data-perf="low"] .fog { display: none; }
+html[data-perf="low"] .atmos {
+  background: radial-gradient(70% 45% at 50% 0%, rgba(204,255,0,.14), transparent 70%), #08080A !important;
+}
+html[data-perf="low"] [data-kfill] { clip-path: none !important; text-shadow: none !important; }
+html[data-perf="low"] .noise::after { display: none; }
+html[data-perf="low"] .btn-volt { box-shadow: 0 0 0 1px rgba(204,255,0,.5); }
+html[data-perf="low"] * { scroll-behavior: auto; }
