@@ -19,33 +19,20 @@ export default function Hero() {
   // O <video> só é criado no cliente: assim `muted` já nasce como propriedade do DOM e o autoplay é liberado
   // (renderizado no servidor, o React perde o `muted` na hidratação e o navegador bloqueia o autoplay).
   const [mountVideo, setMountVideo] = useState(false);
-  useEffect(() => {
-    // Só abre mão do vídeo com "economia de dados" ou 2G/3G; em celulares fracos ele continua tocando.
-    if (document.documentElement.dataset.save !== "1") setMountVideo(true);
-  }, []);
+  useEffect(() => setMountVideo(true), []);
 
-  // Toca imediatamente, repete UMA vez (2 reproduções no total) e então fica pausado no último quadro.
+  // Sempre ligado e em loop contínuo. Só pausa fora da tela / aba oculta e retoma sozinho ao voltar.
   useEffect(() => {
     const v = vid.current, r = root.current;
     if (!mountVideo || !v || !r) return;
-    const MAX_PLAYS = 2;
-    let plays = 0, done = false, visible = true;
+    let visible = true;
 
-    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = false;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = true;
 
     const sync = () => {
-      if (done) return;
       if (visible && !document.hidden) v.play().catch(() => {});
       else v.pause();
     };
-    const onEnded = () => {
-      plays++;
-      if (plays >= MAX_PLAYS) { done = true; v.pause(); return; }
-      v.currentTime = 0;
-      v.play().catch(() => {});
-    };
-
-    v.addEventListener("ended", onEnded);
     v.addEventListener("canplay", sync);
     v.addEventListener("loadeddata", sync);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.05 });
@@ -58,7 +45,6 @@ export default function Hero() {
     evs.forEach((e) => window.addEventListener(e, sync, { once: true, passive: true }));
     return () => {
       io.disconnect();
-      v.removeEventListener("ended", onEnded);
       v.removeEventListener("canplay", sync);
       v.removeEventListener("loadeddata", sync);
       document.removeEventListener("visibilitychange", sync);
@@ -92,7 +78,7 @@ export default function Hero() {
         {mountVideo && (
           <video ref={vid}
             className="absolute inset-0 h-full w-full origin-top scale-110 object-cover"
-            autoPlay muted playsInline preload="auto" src={VIDEO}
+            autoPlay muted loop playsInline preload="auto" src={VIDEO}
             poster="/media/hero-poster.webp" aria-hidden="true"
             onError={(e) => ((e.currentTarget as HTMLVideoElement).style.display = "none")}
           />
