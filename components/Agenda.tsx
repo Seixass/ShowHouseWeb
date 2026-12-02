@@ -12,6 +12,9 @@ import { EVENTS, badgesOf, SYMPLA_URL, eventName, zapLink, type HypeEvent } from
 
 const link = "inline-flex min-h-9 items-center gap-1 border-b border-white/30 text-xs font-bold uppercase tracking-widest text-white/70 transition hover:border-volt hover:text-volt";
 
+/** Celular/tablet sem mouse: o flyer abre e fecha só por toque no próprio evento. */
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+
 export default function Agenda() {
   const [active, setActive] = useState<string | null>(null);
   const lista = useListaAmiga();
@@ -44,7 +47,7 @@ export default function Agenda() {
         <p className="max-w-xs text-sm text-white/60">Passe o mouse (ou toque) em uma festa. Ingresso no Sympla ou sem taxa no ZapHype.</p>
       </div>
 
-      <ul ref={ul} onPointerMove={onMove} onPointerLeave={() => activate(null)} className="border-t border-white/10">
+      <ul ref={ul} onPointerMove={onMove} onPointerLeave={(e) => e.pointerType === "mouse" && activate(null)} className="border-t border-white/10">
         {EVENTS.map((e) => {
           const on = active === e.id;
           const dim = active && !on;
@@ -53,9 +56,9 @@ export default function Agenda() {
             <li key={e.id} className={`border-b border-white/10 transition-opacity duration-500 ${dim ? "opacity-25" : ""}`}>
               <div tabIndex={0} role="group" data-cursor="flyer" aria-label={eventName(e)}
                 onPointerEnter={(p) => p.pointerType === "mouse" && activate(e)}
-                onFocus={() => activate(e)}
-                onBlur={(f) => !f.currentTarget.contains(f.relatedTarget as Node) && activate(null)}
-                onClick={() => window.matchMedia("(hover: none)").matches && activate(on ? null : e)}
+                onFocus={() => !isTouch() && activate(e)}
+                onBlur={(f) => !isTouch() && !f.currentTarget.contains(f.relatedTarget as Node) && activate(null)}
+                onClick={() => isTouch() && activate(on ? null : e)}
                 className="grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 py-6 outline-none lg:grid-cols-[110px_1fr_auto] lg:py-8">
                 <div className="font-bold uppercase leading-tight tracking-widest text-white/50">
                   <span className="display block text-3xl text-white lg:text-4xl" style={on ? { color } : undefined}>{e.day}.12</span>
