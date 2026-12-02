@@ -20,17 +20,37 @@ export default function Hero() {
   useEffect(() => {
     const v = vid.current, r = root.current;
     if (!v || !r) return;
-    let visible = true;
     // Só abre mão do vídeo com "economia de dados" ou 2G/3G; em celulares fracos ele continua tocando.
     if (document.documentElement.dataset.save === "1") {
       v.pause(); v.querySelector("source")?.remove(); v.load();
       return;
     }
-    const sync = () => (visible && !document.hidden ? v.play().catch(() => {}) : v.pause());
+    // React não aplica `muted` de forma confiável na hidratação: sem isso, Chrome/Safari bloqueiam o autoplay.
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    v.playsInline = true;
+
+    let visible = true;
+    const sync = () => {
+      if (visible && !document.hidden) v.play().catch(() => {});
+      else v.pause();
+    };
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.05 });
     io.observe(r);
     document.addEventListener("visibilitychange", sync);
-    return () => { io.disconnect(); document.removeEventListener("visibilitychange", sync); };
+    v.addEventListener("canplay", sync);
+    sync();
+    // iOS em modo de baixa energia só libera autoplay após um gesto: tenta de novo no primeiro toque/rolagem
+    const kick = () => { sync(); };
+    const evs = ["touchstart", "pointerdown", "scroll", "keydown"] as const;
+    evs.forEach((e) => window.addEventListener(e, kick, { once: true, passive: true }));
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      v.removeEventListener("canplay", sync);
+      evs.forEach((e) => window.removeEventListener(e, kick));
+    };
   }, []);
 
   useEffect(() => {
