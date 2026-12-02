@@ -94,4 +94,4 @@ export const badgesOf = (e: HypeEvent) => {
   return b;
 };
 
-export const PRODUCER_LINK = zapLink("Olá, Hype! Tenho uma festa/projeto e quero conhecer o casarão para alugar o espaço.");
+export const PRODUCER_LINK = zapLink("Olá! Tenho um projeto de evento e quero realizar no casarão da Hype House. Podem me passar informações sobre o aluguel do espaço e valores?");

@@ -11,7 +11,7 @@ export default function ProducerBanner() {
           Tem uma festa ou projeto? <span className="text-volt">Traga seu evento para o casarão da Hype.</span>
         </p>
         <a href={PRODUCER_LINK} target="_blank" rel="noopener noreferrer" className="btn-volt relative shrink-0">
-          Falar no ZapHype <ArrowUpRight size={18} />
+          Tenho um projeto <ArrowUpRight size={18} />
         </a>
       </div>
     </section>
